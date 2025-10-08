@@ -1,0 +1,11 @@
+# Input / raw media files
+*.mp4
+*.wav
+*.m4a
+*.mov
+
+# Output folders and generated files
+/out/
+*.srt
+*.txt
+*_subbed.mp4

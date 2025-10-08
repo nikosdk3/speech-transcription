@@ -52,13 +52,14 @@ def transcribe_and_burn(
 
 
 @app.local_entrypoint()
-def main(file: str, task: str = "transcribe", model: str = "medium"):
+def main(file: str, task: str = "transcribe", model: str = "large"):
     with open(file, "rb") as f:
         data = f.read()
 
-    result = transcribe_and_burn.remote(data, task, model)
+    result = transcribe_and_burn.remote(data, file, task, model)
 
-    out = os.mkdir("/out")
+    out = "out"
+    os.makedirs(out, exist_ok=True)
 
     srt_path = os.path.splitext(file)[0] + ".srt"
     write_srt(result["segments"], f"{out}/{srt_path}")
@@ -70,8 +71,7 @@ def main(file: str, task: str = "transcribe", model: str = "medium"):
             "ffmpeg",
             "-i",
             file,
-            "-i",
-            srt_path,
+            "-i", f"{out}/{os.path.basename(srt_path)}",
             "-c:v",
             "copy",
             "-c:a",
@@ -82,7 +82,7 @@ def main(file: str, task: str = "transcribe", model: str = "medium"):
             "0",
             "-map",
             "1",
-            f"{out}/{srt_path}",
+            f"{out}/{os.path.basename(out_video)}",
         ],
         check=True,
     )
