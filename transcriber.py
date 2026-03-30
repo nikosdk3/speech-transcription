@@ -12,6 +12,28 @@ image = (
 )
 
 
+def download_video(url: str):
+    import yt_dlp
+
+    out_file = "file.mp4"
+
+    ydl_opts = {
+        "outtmpl": "file.%(ext)s",
+        "format": "bestvideo+bestaudio/best",
+        "merge_output_format": "mp4",
+        "quiet": False,
+    }
+
+    # Remove existing file if it exists
+    if os.path.exists(out_file):
+        os.remove(out_file)
+
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        ydl.download([url])
+
+    return out_file
+
+
 def write_srt(segments, out_path: str):
     def format_time(seconds: float):
         millis = int(seconds * 1000)
@@ -52,7 +74,11 @@ def transcribe_and_burn(
 
 
 @app.local_entrypoint()
-def main(file: str, task: str = "transcribe", model: str = "large"):
+def main(url: str, task: str = "transcribe", model: str = "large"):
+    print("Downloading...")
+    file = download_video(url)
+    print(f"Download complete")
+
     with open(file, "rb") as f:
         data = f.read()
 
@@ -71,7 +97,8 @@ def main(file: str, task: str = "transcribe", model: str = "large"):
             "ffmpeg",
             "-i",
             file,
-            "-i", f"{out}/{os.path.basename(srt_path)}",
+            "-i",
+            f"{out}/{os.path.basename(srt_path)}",
             "-c:v",
             "copy",
             "-c:a",
